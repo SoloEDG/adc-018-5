@@ -1,13 +1,27 @@
 CXX = c++
 CXXFLAGS = -O3 -std=c++20 -Wall -Wextra -Werror -fPIC
-all: build/libmass.dylib
+UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),Darwin)
+NATIVE_LIB := build/libmass.dylib
+else
+NATIVE_LIB := build/libmass.so
+endif
+all: $(NATIVE_LIB) build/libmass.dylib
+
 build/libmass.dylib: native.cpp
 	mkdir -p build
 	$(CXX) $(CXXFLAGS) -shared $< -o $@
+
+build/libmass.so: native.cpp
+	mkdir -p build
+	$(CXX) $(CXXFLAGS) -shared $< -o $@
+
 check: all
 	python3 -m unittest discover -s tests -v
 bench: all
 	python3 benchmark.py
+bench-match: all
+	python3 bench_match.py
 sanitize:
 	mkdir -p build
 	$(CXX) -O1 -g -std=c++20 -fsanitize=address,undefined -fPIC -shared native.cpp -o build/libmass-sanitize.dylib
